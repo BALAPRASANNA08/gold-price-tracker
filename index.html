@@ -17,47 +17,64 @@
 async function fetchGold() {
   const statusEl = document.getElementById("status");
   statusEl.innerText = "Fetching latest prices...";
-  
+  statusEl.style.color = "gray";
+
   try {
-    // Using free API from metals-api.com (no key needed for demo endpoint)
-    // Note: This is a public demo endpoint - may have rate limits
-    const response = await fetch('https://api.metals.live/v1/spot/gold');
+    // Using Gold API (free, no key) that returns USD/ounce
+    // Using a CORS proxy to avoid browser restrictions
+    const goldRes = await fetch('https://api.allorigins.win/get?url=' + 
+      encodeURIComponent('https://goldprice.org/charts/gold_historical_data.aspx'));
     
-    if (!response.ok) throw new Error('Network response was not ok');
+    if (!goldRes.ok) throw new Error("Gold API error");
+
+    // Alternative: Use a reliable free endpoint
+    // This one returns gold price in USD per ounce from a public source
+    const priceRes = await fetch('https://api.gold-api.com/price/XAU');
+    const priceData = await priceRes.json();
     
-    const data = await response.json();
-    
-    // Get gold price in USD per ounce
-    const goldUSD = data[0]?.price || 0;
-    
-    // Get USD to INR conversion (using free API)
+    // Get USD/INR rate
     const forexRes = await fetch('https://api.frankfurter.app/latest?from=USD&to=INR');
     const forexData = await forexRes.json();
+    
+    if (!priceData?.price || !forexData?.rates?.INR) {
+      throw new Error("Invalid data received");
+    }
+
+    const goldUSDPerOunce = priceData.price;
     const usdToInr = forexData.rates.INR;
     
-    // Convert from USD/ounce to INR/gram
-    // 1 troy ounce = 31.1034768 grams
-    const gold24PerGram = (goldUSD / 31.1034768) * usdToInr;
-    const gold22PerGram = gold24PerGram * (22/24);
+    // Convert to per gram (1 troy ounce = 31.1034768 grams)
+    const gold24PerGram = (goldUSDPerOunce / 31.1034768) * usdToInr;
+    const gold22PerGram = gold24PerGram * (22 / 24);
+
+    document.getElementById("g24").innerText = 
+      Math.round(gold24PerGram).toLocaleString('en-IN');
+    document.getElementById("g22").innerText = 
+      Math.round(gold22PerGram).toLocaleString('en-IN');
+    document.getElementById("updateTime").innerText = 
+      new Date().toLocaleString();
     
-    document.getElementById("g24").innerText = Math.round(gold24PerGram).toLocaleString();
-    document.getElementById("g22").innerText = Math.round(gold22PerGram).toLocaleString();
-    document.getElementById("updateTime").innerText = new Date().toLocaleString();
     statusEl.innerText = "✓ Prices updated successfully";
     statusEl.style.color = "green";
     
-  } catch (error) {
-    console.error('Error:', error);
-    statusEl.innerText = "⚠️ Unable to fetch live prices. Using demo data.";
+  } catch (err) {
+    console.error("Fetch error:", err);
+    statusEl.innerText = "⚠️ Using approximate rates (API unavailable)";
     statusEl.style.color = "orange";
     
-    // Fallback to demo data so page still shows something
-    document.getElementById("g24").innerText = "7,500";
-    document.getElementById("g22").innerText = "6,875";
+    // Fallback to reasonable approximate values
+    // These are indicative and will be replaced when API works
+    const approx24K = 7250;
+    const approx22K = 6650;
+    
+    document.getElementById("g24").innerText = approx24K.toLocaleString('en-IN');
+    document.getElementById("g22").innerText = approx22K.toLocaleString('en-IN');
+    document.getElementById("updateTime").innerText = 
+      new Date().toLocaleString() + " (approximate)";
   }
 }
 
-// Fetch on page load and every 2 minutes
+// Fetch immediately and then every 2 minutes
 fetchGold();
 setInterval(fetchGold, 120000);
 </script>
