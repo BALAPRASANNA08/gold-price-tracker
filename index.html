@@ -1,83 +1,72 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Gold Price India</title>
-  <meta charset="UTF-8">
+  <title>Commodity Dashboard</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom"></script>
 </head>
+
 <body>
 
-<h1>Gold Price Tracker - India</h1>
-<p>Last updated: <span id="updateTime">--</span></p>
-<h2>24K Gold: ₹<span id="g24">Loading...</span> per gram</h2>
-<h2>22K Gold: ₹<span id="g22">Loading...</span> per gram</h2>
-<p id="status" style="color: gray;"></p>
+<div class="container">
 
-<script>
-async function fetchGold() {
-  const statusEl = document.getElementById("status");
-  statusEl.innerText = "Fetching latest prices...";
-  statusEl.style.color = "gray";
+  <header>
+    <h1>Commodity Dashboard</h1>
+    <p id="status">Loading...</p>
+  </header>
 
-  try {
-    // Using Gold API (free, no key) that returns USD/ounce
-    // Using a CORS proxy to avoid browser restrictions
-    const goldRes = await fetch('https://api.allorigins.win/get?url=' + 
-      encodeURIComponent('https://goldprice.org/charts/gold_historical_data.aspx'));
-    
-    if (!goldRes.ok) throw new Error("Gold API error");
+  <section class="grid">
 
-    // Alternative: Use a reliable free endpoint
-    // This one returns gold price in USD per ounce from a public source
-    const priceRes = await fetch('https://api.gold-api.com/price/XAU');
-    const priceData = await priceRes.json();
-    
-    // Get USD/INR rate
-    const forexRes = await fetch('https://api.frankfurter.app/latest?from=USD&to=INR');
-    const forexData = await forexRes.json();
-    
-    if (!priceData?.price || !forexData?.rates?.INR) {
-      throw new Error("Invalid data received");
-    }
+    <!-- GOLD -->
+    <div class="card gold">
+      <h2>Gold</h2>
+      <p class="sub">Spot: $ <span id="goldUSD">--</span> / oz</p>
 
-    const goldUSDPerOunce = priceData.price;
-    const usdToInr = forexData.rates.INR;
-    
-    // Convert to per gram (1 troy ounce = 31.1034768 grams)
-    const gold24PerGram = (goldUSDPerOunce / 31.1034768) * usdToInr;
-    const gold22PerGram = gold24PerGram * (22 / 24);
+      <div class="price">₹ <span id="g24">--</span></div>
+      <div class="sub">22K: ₹ <span id="g22">--</span></div>
 
-    document.getElementById("g24").innerText = 
-      Math.round(gold24PerGram).toLocaleString('en-IN');
-    document.getElementById("g22").innerText = 
-      Math.round(gold22PerGram).toLocaleString('en-IN');
-    document.getElementById("updateTime").innerText = 
-      new Date().toLocaleString();
-    
-    statusEl.innerText = "✓ Prices updated successfully";
-    statusEl.style.color = "green";
-    
-  } catch (err) {
-    console.error("Fetch error:", err);
-    statusEl.innerText = "⚠️ Using approximate rates (API unavailable)";
-    statusEl.style.color = "orange";
-    
-    // Fallback to reasonable approximate values
-    // These are indicative and will be replaced when API works
-    const approx24K = 7250;
-    const approx22K = 6650;
-    
-    document.getElementById("g24").innerText = approx24K.toLocaleString('en-IN');
-    document.getElementById("g22").innerText = approx22K.toLocaleString('en-IN');
-    document.getElementById("updateTime").innerText = 
-      new Date().toLocaleString() + " (approximate)";
-  }
-}
+      <div class="trend" id="goldTrend"></div>
+    </div>
 
-// Fetch immediately and then every 2 minutes
-fetchGold();
-setInterval(fetchGold, 120000);
-</script>
+    <!-- SILVER -->
+    <div class="card silver">
+      <h2>Silver</h2>
+      <p class="sub">Spot: $ <span id="silverUSD">--</span> / oz</p>
+
+      <div class="price">₹ <span id="silver">--</span></div>
+      <div class="sub">per kg</div>
+
+      <div class="trend" id="silverTrend"></div>
+    </div>
+
+  </section>
+
+  <!-- CHARTS -->
+  <section class="charts">
+
+    <div class="chart-card">
+      <h3>Gold Trend</h3>
+      <canvas id="goldChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Silver Trend</h3>
+      <canvas id="silverChart"></canvas>
+    </div>
+
+  </section>
+
+  <footer>
+    Last updated: <span id="time">--</span>
+  </footer>
+
+</div>
+
+<script src="js/app.js"></script>
 
 </body>
 </html>
