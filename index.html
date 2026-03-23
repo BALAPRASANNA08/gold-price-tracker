@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Gold Price India</title>
+</head>
+<body>
+
+<h1>Gold Price Tracker</h1>
+
+<h2>24K: ₹<span id="g24">...</span></h2>
+<h2>22K: ₹<span id="g22">...</span></h2>
+
+<script>
+async function fetchGold() {
+    const res = await fetch(
+      "https://api.metals-api.com/v1/latest?access_key=YOUR_KEY&base=USD&symbols=XAU"
+    );
+    const data = await res.json();
+
+    const goldUSD = data.rates.XAU;
+
+    const usdToInr = 83; // static or fetch another API
+
+    const gold24 = goldUSD * usdToInr;
+    const gold22 = gold24 * (22/24);
+
+    document.getElementById("g24").innerText = gold24.toFixed(2);
+    document.getElementById("g22").innerText = gold22.toFixed(2);
+}
+
+setInterval(fetchGold, 10000);
+fetchGold();
+</script>
+
+</body>
+</html>
